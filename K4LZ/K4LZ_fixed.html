@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K4LZ </title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: #fff;
+      background: linear-gradient(180deg, #000 0%, #3d0066 35%, #5b0aa1 100%);
+      min-height: 100vh;
+    }
+    a { color: inherit; text-decoration: none; }
+    header {
+      padding: clamp(16px, 3vw, 28px);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .artist-pic {
+      width: clamp(90px, 22vw, 140px);
+      aspect-ratio: 1/1;
+      border-radius: 12px;
+      object-fit: cover;
+      box-shadow: 0 8px 24px rgba(0,0,0,.5);
+      background: #222;
+    }
+    .title-wrap h1 { margin: 0 0 6px 0; font-size: clamp(28px, 8vw, 54px); letter-spacing: .06em; font-weight: 800; }
+    .title-wrap .subtitle { margin: 0; opacity: .8; font-size: clamp(12px, 2.2vw, 16px); }
+    .section-title { margin: 10px 20px 8px; font-weight: 700; letter-spacing: .02em; opacity: .9; }
+    .songs { padding: 0 12px 120px; max-width: 900px; margin: 0 auto; }
+    .song { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 14px; padding: 10px; margin: 8px 8px; border-radius: 12px; background: rgba(20, 20, 20, .45); backdrop-filter: blur(4px); box-shadow: 0 6px 14px rgba(0,0,0,.25); transition: transform .1s ease, background .2s ease; }
+    .song:hover { transform: translateY(-1px); background: rgba(35, 35, 35, .55); }
+    .cover { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background:#333; }
+    .meta { display:flex; flex-direction:column; gap:2px; }
+    .title { font-weight: 700; }
+    .artist { font-size: 12px; opacity:.75; }
+    .playbtn { border: none; outline: none; padding: 10px 14px; border-radius: 999px; background: #d303fc; color: #000; font-weight: 800; cursor: pointer; transition: filter .15s ease, transform .06s ease; }
+    .playbtn:active { transform: scale(.98); }
+    .song.active { outline: 2px solid #d303fc; }
+    .featured { max-width: 900px; margin: 18px auto 8px; padding: 18px; border-radius: 18px; background: rgba(255,255,255,.06); box-shadow: 0 8px 30px rgba(0,0,0,.35); display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .featured .banner { width: 100%; border-radius: 14px; object-fit: cover; max-height: 340px; }
+    .featured .row { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 12px; }
+    .player { position: fixed; left: 12px; right: 12px; bottom: 12px; border-radius: 16px; padding: 12px; background: rgba(10,10,10,.85); box-shadow: 0 10px 26px rgba(0,0,0,.4); display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 12px; z-index: 50; backdrop-filter: blur(8px); }
+    .player .pcover { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background:#333; }
+    .pmeta { line-height: 1.1; }
+    .pmeta .ptitle { font-weight: 700; }
+    .pmeta .partist { font-size: 12px; opacity:.7; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    .btn { border:1px solid rgba(255,255,255,.15); padding: 8px 12px; border-radius: 999px; background: transparent; color:#fff; cursor:pointer; font-weight:700; }
+    .btn.primary { background:#d303fc; color:#000; border:none; }
+    .progress { grid-column: 1 / -1; height: 4px; background: rgba(255,255,255,.18); border-radius: 999px; overflow: hidden; margin-top:8px; }
+    .bar { height: 100%; width: 0%; background: #d303fc; }
+  </style>
+</head>
+<body>
+
+<header>
+  <img class="artist-pic" src="k4lz logo.jpg" alt="K4LZ" />
+  <div class="title-wrap">
+    <h1>K4LZ</h1>
+    <p class="subtitle">Covers • Tocá para escuchar</p>
+  </div>
+</header>
+
+<h3 class="section-title">Canción Reciente</h3>
+<section class="featured" id="featured">
+  <img class="banner" src="Sin control.prom.jpg" alt="Lanzamiento Reciente" />
+</section>
+
+<h3 class="section-title">Populares</h3>
+<main class="songs" id="songList">
+  <div class="song" data-index="0">
+    <img class="cover" src="sin control.jpg" alt="Sin control" />
+    <div class="meta"><div class="title">Sin control</div><div class="artist">K4LZ</div></div>
+    <button class="playbtn">▶</button>
+  </div>
+</main>
+
+<div class="player" aria-live="polite">
+  <img class="pcover" id="pcover" src="sin control.jpg" alt="cover" />
+  <div class="pmeta">
+    <div class="ptitle" id="ptitle">Elegí una canción</div>
+    <div class="partist" id="partist">K4LZ</div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="prevBtn">⟨⟨</button>
+    <button class="btn primary" id="toggleBtn">▶</button>
+    <button class="btn" id="nextBtn">⟩⟩</button>
+  </div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+</div>
+
+<audio id="audio"></audio>
+
+<script>
+  const tracks = [
+    { title: "Sin Control", artist: "K4LZ", file: "SinControlCover.m4a", cover: "sin control.jpg" }
+  ];
+
+  const audio   = document.getElementById('audio');
+  const toggle  = document.getElementById('toggleBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const bar     = document.getElementById('bar');
+  const ptitle  = document.getElementById('ptitle');
+  const partist = document.getElementById('partist');
+  const pcover  = document.getElementById('pcover');
+  const list    = document.getElementById('songList');
+  let currentIndex = -1;
+  let isPlaying = false;
+
+  function load(index) {
+    const t = tracks[index];
+    if (!t) return;
+    currentIndex = index;
+    audio.src = t.file;
+    ptitle.textContent = t.title;
+    partist.textContent = t.artist;
+    pcover.src = t.cover;
+    Array.from(document.querySelectorAll('.song')).forEach(el => el.classList.remove('active'));
+    const active = document.querySelector('.song[data-index="'+index+'"]');
+    if (active) active.classList.add('active');
+  }
+
+  function play() { audio.play().then(() => { isPlaying = true; toggle.textContent = '⏸'; }).catch(() => {}); }
+  function pause() { audio.pause(); isPlaying = false; toggle.textContent = '▶'; }
+  function playTrack(index) { if (currentIndex !== index) load(index); play(); }
+
+  list.addEventListener('click', (e) => {
+    const btn = e.target.closest('.playbtn');
+    const item = e.target.closest('.song');
+    if (btn && item) { const idx = Number(item.dataset.index); playTrack(idx); }
+  });
+
+  toggle.addEventListener('click', () => { if (currentIndex === -1) { load(0); play(); return; } isPlaying ? pause() : play(); });
+  prevBtn.addEventListener('click', () => { const next = (currentIndex - 1 + tracks.length) % tracks.length; load(next); play(); });
+  nextBtn.addEventListener('click', () => { const next = (currentIndex + 1) % tracks.length; load(next); play(); });
+  audio.addEventListener('timeupdate', () => { const p = (audio.currentTime / (audio.duration || 1)) * 100; bar.style.width = p + '%'; });
+  audio.addEventListener('ended', () => { const next = (currentIndex + 1) % tracks.length; load(next); play(); });
+  load(0);
+</script>
+</body>
+</html>
